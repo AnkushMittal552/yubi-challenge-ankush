@@ -1,0 +1,9 @@
+target/
+results/
+results-*.log
+.jqwik-database
+.idea/
+.vscode/
+*.iml
+__pycache__/
+.venv/

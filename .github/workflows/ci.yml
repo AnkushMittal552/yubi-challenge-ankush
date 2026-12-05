@@ -1,0 +1,39 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21"  # the docker job below is the fully pinned path (Temurin 21.0.13.1+2 by digest)
+          cache: maven
+      - name: Build, unit/property/golden/concurrency tests, enforcer
+        run: mvn -B verify
+      - name: End-to-end run (exit code 2 if any runtime invariant fails)
+        run: java -jar target/bondstream.jar run --data data/sample --out results --threads 2
+      - name: Determinism (second run must reproduce the output hashes)
+        run: |
+          cp results/run_summary.json /tmp/first.json
+          java -jar target/bondstream.jar run --data data/sample --out results --threads 2 --quick
+          python3 -c "import json,sys; a,b=(json.load(open(p))['deterministic_output_sha256'] for p in sys.argv[1:]); sys.exit(a!=b)" /tmp/first.json results/run_summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: results
+          path: results/
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Full test suite inside the pinned JDK image
+        run: docker build --target test -t bondstream:test .
+      - name: One-command run in the pinned image
+        run: docker build -t bondstream . && docker run --rm bondstream

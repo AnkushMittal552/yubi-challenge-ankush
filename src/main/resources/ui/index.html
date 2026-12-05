@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BondStream - bond pricing desk</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --panel: #ffffff; --ink: #1d232b; --muted: #6b7380; --line: #e3dfd8;
+    --accent: #0f5c4d; --accent-soft: #e2efeb; --warn: #9a3412; --warn-soft: #fdeee6; --up: #0f766e; --down: #b42318;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 18px 28px 10px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  header .sub { color: var(--muted); }
+  header .pill { margin-left: auto; font: 12px var(--mono); background: var(--accent-soft); color: var(--accent); padding: 4px 10px; border-radius: 999px; }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 18px; padding: 8px 28px 28px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  input, select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: 13px var(--mono); background: #fff; color: var(--ink); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { margin-top: 14px; width: 100%; padding: 9px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  button.secondary { background: var(--ink); }
+  details summary { cursor: pointer; color: var(--accent); margin-top: 10px; font-size: 12px; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .metric { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+  .metric .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .metric .v { font: 600 17px var(--mono); margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
+  th { text-align: right; color: var(--muted); font-weight: 500; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #f1eee9; }
+  th:first-child, td:first-child { text-align: left; }
+  .err { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px 10px; font: 12px var(--mono); white-space: pre-wrap; }
+  .grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; margin-top: 18px; }
+  .muted { color: var(--muted); }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: #fff3c4; } to { background: transparent; } }
+  .tag { font: 11px var(--mono); padding: 1px 6px; border-radius: 4px; }
+  .ok { background: var(--accent-soft); color: var(--accent); }
+  .bad { background: var(--warn-soft); color: var(--warn); }
+  svg text { font: 10px var(--mono); fill: var(--muted); }
+  .scroll { max-height: 300px; overflow: auto; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BondStream</h1>
+  <span class="sub">deterministic bond pricing &middot; streaming incremental repricing</span>
+  <span class="pill" id="health">connecting...</span>
+</header>
+<main>
+  <section>
+    <h2>Price a bond</h2>
+    <label>Market preset</label>
+    <select id="preset"></select>
+    <div class="row2">
+      <div><label>Coupon type</label><select id="coupon_type"><option>FIXED</option><option>ZERO</option><option>STEP</option><option>FLOATING</option></select></div>
+      <div><label>Coupon %</label><input id="coupon_pct" value="7.18"></div>
+    </div>
+    <div class="row2">
+      <div><label>Issue date</label><input id="issue_date" value="2023-08-14"></div>
+      <div><label>Maturity date</label><input id="maturity_date" value="2033-08-14"></div>
+    </div>
+    <div class="row2">
+      <div><label>Quote type</label><select id="quote_type"></select></div>
+      <div><label>Quote</label><input id="quote" value="6.95"></div>
+    </div>
+    <label>Settlement date (blank = T+lag from valuation date)</label>
+    <input id="settlement_date" placeholder="yyyy-mm-dd">
+    <details>
+      <summary>Override conventions</summary>
+      <div class="row2">
+        <div><label>Day count</label><select id="day_count"><option value="">(preset)</option></select></div>
+        <div><label>Frequency</label><select id="frequency"><option value="">(preset)</option><option>1</option><option>2</option><option>4</option><option>12</option></select></div>
+      </div>
+      <div class="row2">
+        <div><label>Calendar</label><select id="calendar"><option value="">(preset)</option></select></div>
+        <div><label>Ex-coupon days</label><input id="ex_coupon_days" placeholder="(preset)"></div>
+      </div>
+      <label>Calls (date:price|...)</label><input id="calls" placeholder="2028-08-14:100">
+      <label>Amortization (date:%|...)</label><input id="amortization" placeholder="2030-08-14:25">
+      <label>Steps (date:rate|...)</label><input id="steps" placeholder="2027-08-14:7.5">
+      <div class="row2">
+        <div><label>Float spread bps</label><input id="float_spread_bps"></div>
+        <div><label>Current fixing %</label><input id="current_fixing_pct"></div>
+      </div>
+    </details>
+    <button id="go">Price</button>
+    <div id="formerr" style="margin-top:10px"></div>
+  </section>
+
+  <div>
+    <section>
+      <h2>Valuation</h2>
+      <div class="metrics" id="metrics"><div class="muted">Enter a term sheet and press Price.</div></div>
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <h2>Cash flows</h2>
+          <div class="scroll"><table id="cf"></table></div>
+        </div>
+        <div>
+          <h2>Risk &amp; liquidity</h2>
+          <table id="krd"></table>
+          <div style="height:10px"></div>
+          <table id="liq"></table>
+          <div style="height:10px"></div>
+          <table id="scen"></table>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:18px">
+      <h2>Live book <span class="muted" id="ver"></span></h2>
+      <div class="grid2" style="margin-top:0">
+        <div>
+          <svg id="curve" viewBox="0 0 520 170" width="100%" height="170"></svg>
+          <div class="scroll"><table id="book"></table></div>
+        </div>
+        <div>
+          <div class="row2">
+            <div><label>Curve node</label><select id="tnode"></select></div>
+            <div><label>New zero rate %</label><input id="tval" value="7.00"></div>
+          </div>
+          <button class="secondary" id="send">Send curve tick</button>
+          <div id="tickres" style="margin-top:8px"></div>
+          <h2 style="margin-top:14px">Tick tape</h2>
+          <div class="scroll"><table id="tape"></table></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fx = (v, d = 4) => (v === null || v === undefined || Number.isNaN(v)) ? "-" : Number(v).toFixed(d);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let lastPrices = {};
+
+async function getJson(url, opts) {
+  const r = await fetch(url, opts);
+  const body = await r.json();
+  return { ok: r.ok, body };
+}
+
+async function init() {
+  const { body: meta } = await getJson("/api/meta");
+  for (const p of Object.keys(meta.presets).sort()) $("preset").add(new Option(p, p, p === "IN_GSEC", p === "IN_GSEC"));
+  for (const q of meta.quote_types) $("quote_type").add(new Option(q, q, q === "YIELD", q === "YIELD"));
+  for (const d of meta.day_counts) $("day_count").add(new Option(d, d));
+  for (const c of meta.calendars) $("calendar").add(new Option(c, c));
+  const { body: h } = await getJson("/api/health");
+  $("health").textContent = `valuation ${h.valuation_date} · ${h.bonds_live} bonds live`;
+  refresh();
+  setInterval(refresh, 1000);
+}
+
+async function price() {
+  const fields = ["preset","coupon_type","coupon_pct","issue_date","maturity_date","day_count","frequency","calendar",
+                  "ex_coupon_days","calls","amortization","steps","float_spread_bps","current_fixing_pct"];
+  const ts = { id: "UI-BOND" };
+  for (const f of fields) { const v = $(f).value.trim(); if (v) ts[f] = v; }
+  const body = { termsheet: ts, quote_type: $("quote_type").value, quote: Number($("quote").value), settlement_date: $("settlement_date").value.trim() };
+  const { ok, body: r } = await getJson("/api/price", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  if (!ok) {
+    $("formerr").innerHTML = `<div class="err">${(r.errors || []).map(e => esc(`${e.code} [${e.field}] ${e.message}`)).join("\n")}</div>`;
+    return;
+  }
+  $("formerr").innerHTML = "";
+  const m = [["Clean", fx(r.clean_price)], ["Dirty", fx(r.dirty_price)], ["Accrued", fx(r.accrued, 6)], ["YTM %", fx(r.ytm_pct ?? NaN)],
+             ["Mod. duration", fx(r.modified_duration ?? r.effective_duration, 3)], ["Convexity", fx(r.convexity, 2)],
+             ["DV01 /100", fx(r.dv01, 5)], ["Elasticity", fx(r.price_elasticity, 3)],
+             ["Z-spread bp", fx(r.z_spread_bps, 1)], ["G-spread bp", fx(r.g_spread_bps, 1)],
+             ["YTW %", r.ytw_pct === undefined ? "-" : `${fx(r.ytw_pct)} <span class="muted" style="font-size:11px">${esc(r.ytw_scenario)}</span>`],
+             ["Settlement amt", r.settlement_amount ? `${Number(r.settlement_amount).toLocaleString()} <span class="muted" style="font-size:11px">${esc(r.currency)}</span>` : "-"]];
+  $("metrics").innerHTML = m.map(([k, v]) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  $("cf").innerHTML = "<tr><th>#</th><th>Pay date</th><th>YF</th><th>Coupon</th><th>Principal</th><th>Status</th></tr>" +
+    (r.cash_flows || []).map(c => `<tr><td>${c.n}</td><td>${c.payment_date}</td><td>${fx(c.year_fraction, 5)}</td><td>${fx(c.coupon, 6)}</td><td>${fx(c.principal, 2)}</td><td><span class="tag ${c.status === "PAID" ? "" : (c.status === "LIVE" ? "ok" : "bad")}">${c.status}</span></td></tr>`).join("");
+  const krd = r.key_rate_durations || {};
+  $("krd").innerHTML = "<tr><th>Key rate</th><th>Duration</th></tr>" + Object.entries(krd).filter(([, v]) => Math.abs(v) > 1e-6)
+      .map(([k, v]) => `<tr><td>${k}</td><td>${fx(v, 4)}</td></tr>`).join("");
+  $("liq").innerHTML = r.size_quotes ? "<tr><th>Size (Cr)</th><th>Impact bp</th><th>Bid</th><th>Ask</th></tr>" +
+      r.size_quotes.map(q => `<tr><td>${q.size_cr}</td><td>${fx(q.impact_bps, 2)}</td><td>${fx(q.bid_clean)}</td><td>${fx(q.ask_clean)}</td></tr>`).join("") : "";
+  $("scen").innerHTML = r.scenarios ? "<tr><th>Scenario</th><th>Date</th><th>Yield %</th></tr>" +
+      r.scenarios.map(s => `<tr><td>${s.kind}</td><td>${s.date}</td><td>${fx(s.yield_pct)}</td></tr>`).join("") : "";
+}
+
+function drawCurve(nodes) {
+  const W = 520, H = 170, P = 28;
+  const xs = nodes.map(n => Math.log(1 + n.t)), ys = nodes.map(n => n.zero_pct);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) - 0.1, y1 = Math.max(...ys) + 0.1;
+  const X = x => P + (x - x0) / (x1 - x0 || 1) * (W - 2 * P), Y = y => H - P + 6 - (y - y0) / (y1 - y0 || 1) * (H - 2 * P);
+  const pts = nodes.map((n, i) => `${X(xs[i]).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join(" ");
+  $("curve").innerHTML = `<polyline points="${pts}" fill="none" stroke="#0f5c4d" stroke-width="2"/>` +
+    nodes.map((n, i) => `<circle cx="${X(xs[i])}" cy="${Y(ys[i])}" r="3" fill="#0f5c4d"/><text x="${X(xs[i])}" y="${H - 6}" text-anchor="middle">${n.tenor}</text>`).join("") +
+    `<text x="4" y="14">${fx(y1, 2)}%</text><text x="4" y="${H - P + 6}">${fx(y0, 2)}%</text>`;
+}
+
+async function refresh() {
+  try {
+    const { body: s } = await getJson("/api/snapshot");
+    $("ver").textContent = `snapshot v${s.version} · ${s.total_bonds_in_engine} bonds in engine`;
+    if ($("tnode").options.length === 0) for (const n of s.curve) $("tnode").add(new Option(n.tenor, n.tenor));
+    drawCurve(s.curve);
+    $("book").innerHTML = "<tr><th>Bond</th><th>Clean</th><th>Dirty</th><th>Z bp</th><th>Repriced@v</th></tr>" + s.bonds.map(b => {
+      const changed = lastPrices[b.id] !== undefined && lastPrices[b.id] !== b.dirty;
+      lastPrices[b.id] = b.dirty;
+      return `<tr class="${changed ? "flash" : ""}"><td>${esc(b.id)}</td><td>${fx(b.clean)}</td><td>${fx(b.dirty)}</td><td>${fx(b.z_spread_bps, 1)}</td><td>${b.computed_at}</td></tr>`;
+    }).join("");
+    $("tape").innerHTML = "<tr><th>Src</th><th>Key</th><th>Value</th><th>Result</th><th>Repriced</th><th>µs</th></tr>" + s.tape.map(t =>
+      `<tr><td>${esc(t.source)}</td><td>${esc(t.key)}</td><td>${fx(t.value, 4)}</td><td><span class="tag ${t.accepted ? "ok" : "bad"}">${t.accepted ? "OK" : esc(t.reason)}</span></td><td>${t.repriced}</td><td>${fx(t.latency_us, 0)}</td></tr>`).join("");
+  } catch (e) { $("health").textContent = "disconnected"; }
+}
+
+async function sendTick() {
+  const { body: r } = await getJson("/api/ticks", { method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ type: "CURVE", key: $("tnode").value, value: Number($("tval").value) }) });
+  $("tickres").innerHTML = r.accepted
+    ? `<div class="tag ok">accepted · v${r.snapshot_version} · ${r.bonds_repriced} bonds repriced in ${fx(r.latency_us, 0)} µs</div>`
+    : `<div class="err">${esc(r.reason)}: ${esc(r.detail)}</div>`;
+  refresh();
+}
+
+$("go").onclick = price;
+$("send").onclick = sendTick;
+init();
+</script>
+</body>
+</html>

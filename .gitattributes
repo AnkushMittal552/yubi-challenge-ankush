@@ -1,0 +1,5 @@
+# Keep scripts, Makefile and data byte-identical on every OS (CRLF breaks sh and make; golden CSVs are hashed).
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.jar binary
+*.png binary

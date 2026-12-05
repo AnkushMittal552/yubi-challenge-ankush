@@ -1,0 +1,10 @@
+target/
+results/
+results-*.log
+.git/
+
+.idea/
+.vscode/
+*.iml
+.jqwik-database
+docs/
