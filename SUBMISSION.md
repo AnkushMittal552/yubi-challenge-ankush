@@ -31,7 +31,7 @@ Single-page UI (`make serve`): term-sheet form, analytics, cash flows, KRDs, sce
   write (lock-free readers), fixed worker pool with static chunks.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-**1,786 automated tests.**
+**1,786 automated tests; PIT mutation score 74% on the numerical core.**
 * **QuantLib 1.44 parity:** 1,080 day counts + 600 random bonds (stubs, ex-coupon, holidays, yields −1%…45%): price ≤ 1e-7 per 100, yield ≤ 1e-9.
 * **jqwik properties:** price↔yield round trip, dirty = clean+accrued, monotone/convex, analytic risk = finite difference,
   face scaling, zero Macaulay = T, strip parity, ΣKRD = effective duration, YTW ≤ YTM, callable ≤ straight, principal = face, FRN at par.

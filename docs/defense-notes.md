@@ -9,8 +9,8 @@ fixed-point money; it matches QuantLib on 1,680 golden cases. Current means a cu
 the cash-flow segments, that the tick touches. That is 3.5× cheaper than a full reprice and bit-for-bit identical to it.
 Readers never lock: they read an immutable snapshot published with one volatile write. I read 'price elasticity of demand'
 two ways and built both: price sensitivity to yield (duration, convexity, DV01, elasticity, KRDs) and a fitted
-demand curve for trading size, which gives size-adjusted bid/ask with confidence intervals. 1,786 tests,
-one-command Docker run in under 3 minutes from a cold cache."
+demand curve for trading size, which gives size-adjusted bid/ask with confidence intervals. 1,786 tests
+(74% PIT mutation score), one-command Docker run in under 3 minutes from a cold cache."
 
 ## 1. Pricing maths
 

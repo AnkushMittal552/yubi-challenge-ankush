@@ -206,6 +206,12 @@ Bodies are capped at 64 KiB. Malformed input returns `400` or `422`, never `500`
 | Adversarial | `io/ParserFuzzProperties`, `app/SampleDataTest`, `marketdata/TickValidatorTest`, `api/ApiServerTest` | CSV/JSON/term-sheet fuzzing never throws unchecked; every bad sample row rejected with its code; all 10 tick reason codes; HTTP error mapping |
 | End to end | `app/SampleDataTest`, `app/OutOfSampleTest` | full pipeline twice: all invariants hold, output hashes identical; unseen data set priced |
 
+**Mutation testing** (`make mutation`, PIT 1.17.1, on the numerical core: `daycount`, `pricing`, `schedule`, `time`):
+721 mutants, **534 killed (74%)**, line coverage of the mutated classes 92%, test strength 78%. The report is written to
+`target/pit-reports/index.html`. Almost half of the 147 survivors (71) are in `YieldSolver`:
+an arithmetic or boundary mutation inside a Halley/Brent step changes the path to the root but not the root, because the
+bracket safeguard still converges to the same tolerance, so no output-level test can tell them apart.
+
 Regenerate the golden vectors with `make golden` (Python + `QuantLib==1.44`, pinned in `tools/golden/requirements.txt`).
 
 ## Reproducibility and pinning

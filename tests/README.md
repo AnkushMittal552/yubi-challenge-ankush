@@ -10,4 +10,6 @@
 | **Exact numerical parity** | `golden/QuantLibParityTest` + `resources/golden/*.csv` | 1,080 day-count and 600 bond cases against QuantLib 1.44 |
 | **Adversarial** | `io/ParserFuzzProperties`, `api/ApiServerTest`, `marketdata/TickValidatorTest`, `app/SampleDataTest` | fuzzed CSV/JSON/term sheets never throw unchecked; malformed HTTP gives 400/422; 10 tick rejection codes; every bad sample row rejected with its code |
 
+Mutation testing (`make mutation`, PIT, numerical core: daycount, pricing, schedule, time): 721 mutants, 534 killed (74%), 92% line coverage on the mutated classes, test strength 78%.
+
 Helpers: `support/Bonds` (term-sheet builder), `support/Fixtures` (shared curve).
