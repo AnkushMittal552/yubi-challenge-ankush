@@ -17,6 +17,14 @@ Java 21 (also runs on 25), **zero runtime dependencies** (JDK only). JUnit 5 and
 
 ## One-command run
 
+**The single command** (builds and runs end to end on the sample evaluation data, any OS with Docker):
+
+```
+docker build -t bondstream . && docker run --rm bondstream
+```
+
+The same thing through a wrapper:
+
 | Platform | Command |
 |---|---|
 | Linux / macOS | `sh run.sh` (or `./run.sh`) |
